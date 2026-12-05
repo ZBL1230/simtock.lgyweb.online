@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#070b18" />
+<meta name="description" content="纯前端模拟炒股单页应用：虚拟行情、模拟交易、账户盈亏、新手教程，数据保存在本地浏览器。" />
+<title>模拟炒股 · SimStock</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1024'/%3E%3Cpath d='M14 46 L26 31 L36 39 L50 17' stroke='%234facfe' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ================= 背景光斑层（纯装饰） ================= -->
+<div class="bg-layer" aria-hidden="true">
+  <div class="blob blob--1"></div>
+  <div class="blob blob--2"></div>
+  <div class="blob blob--3"></div>
+  <div class="bg-grid"></div>
+</div>
+
+<!-- ================= 登录 / 注册页 ================= -->
+<section class="view view--login" id="view-login" hidden>
+  <div class="login-wrap">
+    <div class="brand brand--lg">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17l5-6 4 3 6-9" /><path d="M15 5h4v4" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>模拟炒股</h1>
+        <p>SimStock · 零风险交易沙盘</p>
+      </div>
+    </div>
+
+    <div class="glass card login-card">
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab is-active" type="button" data-auth-tab="login">登录</button>
+        <button class="auth-tab" type="button" data-auth-tab="register">注册</button>
+        <span class="auth-ink" id="auth-ink" aria-hidden="true"></span>
+      </div>
+
+      <form id="auth-form" autocomplete="off" novalidate>
+        <label class="field">
+          <span>用户名</span>
+          <input id="auth-username" type="text" placeholder="2~16 个字符" maxlength="16" autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="auth-password" type="password" placeholder="至少 4 位" maxlength="32" autocomplete="current-password" />
+        </label>
+        <label class="field" id="field-confirm" hidden>
+          <span>确认密码</span>
+          <input id="auth-confirm" type="password" placeholder="再输入一次" maxlength="32" autocomplete="new-password" />
+        </label>
+        <button class="btn btn--primary btn--block" id="auth-submit" type="submit">登录并进入</button>
+      </form>
+
+      <div class="divider"><span>或</span></div>
+      <button class="btn btn--ghost btn--block" id="btn-guest" type="button">游客体验（数据独立保存）</button>
+      <p class="login-hint">账号与数据仅保存在本机浏览器 localStorage，不会上传到任何服务器。</p>
+    </div>
+
+    <p class="login-foot">本应用为模拟学习工具，所有行情与资金均为虚拟数据，不构成任何投资建议。</p>
+  </div>
+</section>
+
+<!-- ================= 主应用外壳 ================= -->
+<div class="view app-shell" id="view-app" hidden>
+  <header class="topbar">
+    <a class="brand" href="#/market">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17l5-6 4 3 6-9" /><path d="M15 5h4v4" />
+        </svg>
+      </div>
+      <div class="brand-text"><strong>模拟炒股</strong><small>SIMSTOCK</small></div>
+    </a>
+
+    <nav class="topnav" id="topnav">
+      <a href="#/market" data-route="market">行情</a>
+      <a href="#/holdings" data-route="holdings">持仓</a>
+      <a href="#/trades" data-route="trades">交易记录</a>
+      <a href="#/settings" data-route="settings">设置</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" type="button" data-action="open-tutorial" title="新手教程">教程</button>
+      <div class="user-chip" title="当前账户">
+        <span class="avatar" id="user-avatar">游</span>
+        <span class="user-meta">
+          <b id="user-name">游客</b>
+          <i id="user-cash">￥100,000.00</i>
+        </span>
+      </div>
+      <button class="icon-btn icon-btn--danger" type="button" data-action="logout" title="退出登录">退出</button>
+    </div>
+  </header>
+
+  <main class="page-root" id="page-root"></main>
+
+  <footer class="disclaimer" id="disclaimer">
+    本应用为模拟学习工具，所有行情与资金均为虚拟数据，不构成任何投资建议。股市有风险，投资需谨慎。
+  </footer>
+
+  <!-- 移动端底部导航 -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <a href="#/market" data-route="market" class="bn-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-9" /><path d="M17 5h4v4" /></svg>
+      <span>行情</span>
+    </a>
+    <a href="#/holdings" data-route="holdings" class="bn-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3" /><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2" /><path d="M3 12h18" /></svg>
+      <span>持仓</span>
+    </a>
+    <a href="#/trades" data-route="trades" class="bn-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3" /><path d="M20 17H7l3 3" /></svg>
+      <span>流水</span>
+    </a>
+    <button type="button" class="bn-item" data-action="open-tutorial">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z" /><path d="M4 20.5A2.5 2.5 0 016.5 18H20" /></svg>
+      <span>教程</span>
+    </button>
+    <a href="#/settings" data-route="settings" class="bn-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20a7.5 7.5 0 0115 0" /></svg>
+      <span>我的</span>
+    </a>
+  </nav>
+</div>
+
+<!-- ================= 全局容器 ================= -->
+<div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="false"></div>
+<div id="modal-root"></div>
+<div class="tutorial-layer" id="tutorial-layer" hidden></div>
+
+<noscript>
+  <p style="color:#fff;padding:24px;font-family:sans-serif">本应用需要启用 JavaScript 才能运行。</p>
+</noscript>
+
+<!-- 数据层 → 应用层（普通脚本，双击 file:// 也可直接运行，无需服务器） -->
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
